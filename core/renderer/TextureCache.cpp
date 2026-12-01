@@ -45,6 +45,7 @@ THE SOFTWARE.
 #include "base/NinePatchImageParser.h"
 #include "renderer/backend/DriverBase.h"
 #include "renderer/Ktx2Loader.h"
+#include "base/TarBundleUtils.h"
 
 #ifdef _AX_DEBUG
 #include <thread>
@@ -57,11 +58,16 @@ namespace ax
 
 namespace
 {
+bool isLoadableFile(const std::string& fullPath)
+{
+    return TarBundleFile::isCRPPath(fullPath) || FileUtils::getInstance()->isFileExist(fullPath);
+}
+
 std::string existingFullPath(std::string_view path)
 {
     auto fileUtils       = FileUtils::getInstance();
     std::string fullPath = fileUtils->fullPathForFilename(path);
-    if (!fullPath.empty() && fileUtils->isAbsolutePath(path) && !fileUtils->isFileExist(fullPath))
+    if (!fullPath.empty() && fileUtils->isAbsolutePath(path) && !isLoadableFile(fullPath))
         return {};
     return fullPath;
 }
@@ -299,7 +305,7 @@ void TextureCache::addImageAsync(std::string_view path,
         return;
     }
 
-    if (fullpath.empty() || !FileUtils::getInstance()->isFileExist(fullpath))
+    if (fullpath.empty() || !isLoadableFile(fullpath))
     {
         fullpath = resolveKtx2Path(path);
         if (!Ktx2Loader::isKtx2Path(fullpath) || fullpath == path)
@@ -633,7 +639,7 @@ Texture2D* TextureCache::addImage(std::string_view path, PixelFormat format)
         if (it != _textures.end())
             return it->second;
     }
-    if (fullpath.empty() || (fileUtils->isAbsolutePath(path) && !fileUtils->isFileExist(fullpath)))
+    if (fullpath.empty() || (fileUtils->isAbsolutePath(path) && !isLoadableFile(fullpath)))
         return addKtx2OnlyImage(path);
 
     const std::string sourcePath = resolveKtx2Path(fullpath);
