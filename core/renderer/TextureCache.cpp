@@ -880,6 +880,11 @@ bool TextureCache::reloadTexture(std::string_view fileName)
     }
 
     auto it = _textures.find(fullpath);
+    if (it == _textures.end())
+    {
+        if (const std::string ktx2Path = resolveKtx2Path(fullpath); ktx2Path != fullpath)
+            it = _textures.find(ktx2Path);
+    }
     if (it != _textures.end())
     {
         texture = it->second;
@@ -894,6 +899,10 @@ bool TextureCache::reloadTexture(std::string_view fileName)
     else if (const std::string sourcePath = resolveKtx2Path(fullpath); Ktx2Loader::isKtx2Path(sourcePath))
     {
         ret = reloadTextureWithKtx2(texture, sourcePath);
+#if AX_ENABLE_CACHE_TEXTURE_DATA
+        if (ret)
+            VolatileTextureMgr::addImageTexture(texture, sourcePath);
+#endif
     }
     else
     {
@@ -905,6 +914,10 @@ bool TextureCache::reloadTexture(std::string_view fileName)
             AX_BREAK_IF(!bRet);
 
             ret = texture->initWithImage(&image);
+#if AX_ENABLE_CACHE_TEXTURE_DATA
+            if (ret)
+                VolatileTextureMgr::addImageTexture(texture, fullpath);
+#endif
         } while (0);
     }
 
