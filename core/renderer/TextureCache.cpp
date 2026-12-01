@@ -60,7 +60,12 @@ namespace
 {
 bool isLoadableFile(const std::string& fullPath)
 {
-    return TarBundleFile::isCRPPath(fullPath) || FileUtils::getInstance()->isFileExist(fullPath);
+    auto fileUtils = FileUtils::getInstance();
+    if (fullPath.find(".gbpack/") != std::string::npos)
+        return fileUtils->isFileExist(fullPath);
+    if (TarBundleFile::isCRPPath(fullPath))
+        return fileUtils->getBundlePack() && fileUtils->getBundlePack()->isFileExist(fullPath);
+    return fileUtils->isFileExist(fullPath);
 }
 
 std::string existingFullPath(std::string_view path)

@@ -793,6 +793,8 @@ bool FileUtils::isFileExistUsingIndex(std::string_view absolutePath) const
 {
     if (!isAbsolutePath(absolutePath) || absolutePath.find(".gbpack/") != std::string_view::npos)
         return isFileExist(absolutePath);
+    if (absolutePath.find(".crp/") != std::string_view::npos)
+        return _crp && _crp->isFileExist(std::string{absolutePath});
 
     const auto downloadIndex = std::atomic_load(&_downloadFileIndex);
     if (downloadIndex && downloadIndex->covers(absolutePath))
