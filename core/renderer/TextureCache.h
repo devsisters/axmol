@@ -68,8 +68,6 @@ public:
     static void setETC1AlphaFileSuffix(std::string_view suffix);
     static std::string getETC1AlphaFileSuffix();
 
-    static void setKtx2Preferred(bool preferred);
-    static bool isKtx2Preferred();
     static std::string resolveKtx2Path(std::string_view originalPath);
     static void warmUpKtx2Transcoder();
 

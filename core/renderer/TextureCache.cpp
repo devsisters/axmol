@@ -33,7 +33,6 @@ THE SOFTWARE.
 #include <stack>
 #include <cctype>
 #include <list>
-#include <atomic>
 #include <vector>
 
 #include "renderer/Texture2D.h"
@@ -46,7 +45,6 @@ THE SOFTWARE.
 #include "base/NinePatchImageParser.h"
 #include "renderer/backend/DriverBase.h"
 #include "renderer/Ktx2Loader.h"
-#include "base/Configuration.h"
 
 #ifdef _AX_DEBUG
 #include <thread>
@@ -59,14 +57,6 @@ namespace ax
 
 namespace
 {
-std::atomic<bool> ktx2Preferred{false};
-
-bool deviceHasCompressedTranscodeTarget()
-{
-    auto conf = Configuration::getInstance();
-    return conf->supportsASTC() || conf->supportsETC2();
-}
-
 std::string existingFullPath(std::string_view path)
 {
     auto fileUtils       = FileUtils::getInstance();
@@ -138,26 +128,19 @@ std::string TextureCache::getETC1AlphaFileSuffix()
     return s_etc1AlphaFileSuffix;
 }
 
-void TextureCache::setKtx2Preferred(bool preferred)
-{
-    ktx2Preferred.store(preferred);
-}
-
-bool TextureCache::isKtx2Preferred()
-{
-    return ktx2Preferred.load();
-}
-
 std::string TextureCache::resolveKtx2Path(std::string_view originalPath)
 {
+    if (Ktx2Loader::isKtx2Path(originalPath))
+        return existingFullPath(originalPath);
+
     auto fileUtils               = FileUtils::getInstance();
     std::string originalFullPath = existingFullPath(originalPath);
     if (!originalFullPath.empty())
     {
-        if (!isKtx2Preferred() || !deviceHasCompressedTranscodeTarget() || Ktx2Loader::isKtx2Path(originalFullPath))
+        if (!originalFullPath.ends_with(".png"))
             return originalFullPath;
         std::string sibling = ktx2SiblingOf(originalFullPath);
-        if (!sibling.empty() && fileUtils->isFileExistUsingIndex(sibling))
+        if (fileUtils->isFileExistUsingIndex(sibling))
             return sibling;
         return originalFullPath;
     }
