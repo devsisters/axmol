@@ -1642,6 +1642,9 @@ public:
      */
     virtual bool addComponent(Component* component);
 
+    // 데이터만 담는 Component용. addComponent와 같지만 매 프레임 update 안 켬
+    bool addComponentWithoutUpdate(Component* component);
+
     /**
      * Removes a component by its name.
      *

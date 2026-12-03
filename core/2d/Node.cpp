@@ -1972,12 +1972,17 @@ Component* Node::getComponent(std::string_view name)
 
 bool Node::addComponent(Component* component)
 {
+    // should enable schedule update, then all components can receive this call back
+    scheduleUpdate();
+
+    return addComponentWithoutUpdate(component);
+}
+
+bool Node::addComponentWithoutUpdate(Component* component)
+{
     // lazy alloc
     if (!_componentContainer)
         _componentContainer = new ComponentContainer(this);
-
-    // should enable schedule update, then all components can receive this call back
-    scheduleUpdate();
 
     const auto added = _componentContainer->add(component);
     if (added && _running)
