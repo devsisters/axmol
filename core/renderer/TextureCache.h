@@ -68,6 +68,9 @@ public:
     static void setETC1AlphaFileSuffix(std::string_view suffix);
     static std::string getETC1AlphaFileSuffix();
 
+    static std::string resolveKtx2Path(std::string_view originalPath);
+    static void warmUpKtx2Transcoder();
+
 public:
     /**
      */
@@ -224,6 +227,9 @@ private:
     void addImageAsyncCallBack(float dt);
     void loadImage();
     void parseNinePatchImage(Image* image, Texture2D* texture, std::string_view path);
+    void parseNinePatchSourceFile(Texture2D* texture, std::string_view path);
+    Texture2D* addKtx2OnlyImage(std::string_view path);
+    void cacheFileTexture(const std::string& key, Texture2D* texture, std::string_view sourcePath);
 
 public:
 protected:
