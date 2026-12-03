@@ -28,6 +28,7 @@ THE SOFTWARE.
 #import <Foundation/Foundation.h>
 
 #include "platform/apple/FileUtils-apple.h"
+#include "platform/apple/FoundationBridge.h"
 
 #include <ftw.h>
 
@@ -155,11 +156,10 @@ bool FileUtilsApple::isFileExistInternal(std::string_view filePath) const
     else
     {
         // Search path is an absolute path.
-        BOOL isDir = NO;
-        if ([s_fileManager fileExistsAtPath:[[NSString alloc] initWithBytes:filePath.data() length:filePath.size() encoding:NSUTF8StringEncoding] isDirectory:&isDir] && !isDir)
-        {
-            ret = true;
-        }
+        BOOL isDir         = NO;
+        NSString* fullpath = svtons(filePath);
+        ret                = [s_fileManager fileExistsAtPath:fullpath isDirectory:&isDir] && !isDir;
+        [fullpath release];
     }
 
     return ret;
@@ -203,8 +203,11 @@ std::string FileUtilsApple::getPathForDirectory(std::string_view dir,
 
     if (path[0] == '/')
     {
-        BOOL isDir = NO;
-        if ([s_fileManager fileExistsAtPath:[[NSString alloc] initWithBytes:path.data() length:path.size() encoding:NSUTF8StringEncoding] isDirectory:&isDir])
+        BOOL isDir        = NO;
+        NSString* nsPath  = svtons(path);
+        const bool exists = [s_fileManager fileExistsAtPath:nsPath isDirectory:&isDir];
+        [nsPath release];
+        if (exists)
         {
             return appendTrailingSlashToDir(isDir ? path : "");
         }
@@ -239,15 +242,16 @@ std::string FileUtilsApple::getFullPathForFilenameWithinDirectory(std::string_vi
     }
     else
     { // Build full path for the file
-        NSString* path = nil;
+        NSString* path   = nil;
+        NSString* nsFile = svtons(filename);
         if (!directory.empty()) {
-            path = [pimpl_->getBundle() pathForResource:[[NSString alloc] initWithBytes:filename.data() length:filename.size() encoding:NSUTF8StringEncoding]
-                                                       ofType:nil
-                                                  inDirectory:[[NSString alloc] initWithBytes:directory.data() length:directory.size() encoding:NSUTF8StringEncoding]];
+            NSString* nsDir = svtons(directory);
+            path = [pimpl_->getBundle() pathForResource:nsFile ofType:nil inDirectory:nsDir];
+            [nsDir release];
         } else {
-            path = [pimpl_->getBundle() pathForResource:[[NSString alloc] initWithBytes:filename.data() length:filename.size() encoding:NSUTF8StringEncoding]
-                                                       ofType:nil];
+            path = [pimpl_->getBundle() pathForResource:nsFile ofType:nil];
         }
+        [nsFile release];
         if (path != nil)
             ret = [path UTF8String];
     }
@@ -271,10 +275,9 @@ bool FileUtilsApple::createDirectories(std::string_view path) const
 
     NSError* error;
 
-    bool result = [s_fileManager createDirectoryAtPath:[[NSString alloc] initWithBytes:path.data() length:path.size() encoding:NSUTF8StringEncoding]
-                           withIntermediateDirectories:YES
-                                            attributes:nil
-                                                 error:&error];
+    NSString* nsPath = [[NSString alloc] initWithBytes:path.data() length:path.size() encoding:NSUTF8StringEncoding];
+    bool result      = [s_fileManager createDirectoryAtPath:nsPath withIntermediateDirectories:YES attributes:nil error:&error];
+    [nsPath release];
 
     if (!result && error != nil)
     {
