@@ -238,6 +238,8 @@ if(AX_WITH_ASTCENC)
   ax_add_3rd(astcenc)
 endif()
 
+ax_add_3rd(ktx)
+
 # use lua/js specific libs by property to prevent conflict
 if(AX_ENABLE_EXT_LUA)
   add_subdirectory(lua/${AX_LUA_ENGINE})

@@ -1,7 +1,7 @@
 #include "renderer/Ktx2Loader.h"
 #include "base/Configuration.h"
 #include "platform/FileUtils.h"
-#include <ktx/include/ktx.h>
+#include <ktx.h>
 #include <climits>
 #include <mutex>
 

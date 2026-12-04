@@ -106,6 +106,13 @@
 - Version: 1.7-f2aa30e
 - License: MIT
 
+## ktx (libktx)
+- [![Upstream](https://img.shields.io/github/v/release/KhronosGroup/KTX-Software?label=Upstream)](https://github.com/KhronosGroup/KTX-Software)
+- Version: 4.4.2
+- License: Apache-2.0
+- Prebuilt: static libraries committed in `_x`; not in 1kdist, so `_1kfetch_dist` is not used
+- Build: Android slices use the decoder-only `ktx_read` target. The Apple slices (macOS, iOS device, iOS simulator) include the encoder objects (basisu_comp, astcenc_*, writer); their exact build options are not recorded
+
 ## llhttp
 - [![Upstream](https://img.shields.io/github/v/release/nodejs/llhttp?label=Upstream)](https://github.com/nodejs/llhttp)
 - Version: 9.3.0
