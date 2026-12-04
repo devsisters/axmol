@@ -111,7 +111,10 @@
 - Version: 4.4.2
 - License: Apache-2.0
 - Prebuilt: static libraries committed in `_x`; not in 1kdist, so `_1kfetch_dist` is not used
-- Build: Android slices use the decoder-only `ktx_read` target. The Apple slices (macOS, iOS device, iOS simulator) include the encoder objects (basisu_comp, astcenc_*, writer); their exact build options are not recorded
+- Build: every slice is the decoder-only `ktx_read` target (same 28 objects on all platforms, no encoder). astcenc is not bundled; `ktxTexture2_DecodeAstc` keeps 5 undefined `astcenc_*` references that resolve to axmol's astcenc only if something calls it (Ktx2Loader does not)
+  - Android: NDK 28.1, API 23, arm64-v8a and armeabi-v7a
+  - Apple: built per architecture and merged with `lipo`, then `xcodebuild -create-xcframework`. CMake options `-DBUILD_SHARED_LIBS=OFF -DKTX_FEATURE_TESTS=OFF -DKTX_FEATURE_TOOLS=OFF -DKTX_FEATURE_GL_UPLOAD=OFF -DKTX_FEATURE_VK_UPLOAD=OFF -DKTX_FEATURE_LOADTEST_APPS=OFF`, target `ktx_read`. iOS device arm64 and simulator arm64/x86_64 with deployment target 15.0, macOS arm64/x86_64 with 11.0. x86_64h is not built (KTX's CPU check treats it as arm64)
+  - Apple patch: in v4.4.2 `CMakeLists.txt`, remove the `set_astc_dependencies(ktx_read)` call. On Apple its POST_BUILD `libtool -static -o $<TARGET_FILE:ktx_read> $<TARGET_FILE:ktx> ...` overwrites `ktx_read` with the full `ktx` library (encoder included) plus astcenc
 
 ## llhttp
 - [![Upstream](https://img.shields.io/github/v/release/nodejs/llhttp?label=Upstream)](https://github.com/nodejs/llhttp)
