@@ -494,7 +494,13 @@ SpriteFrame* SpriteFrameCache::findFrame(std::string_view frame)
     {
         return nullptr;
     }
-    return _spriteFrames.at(computeHash(plistFrame));
+    // 다른 시트의 같은 이름 프레임은 제외
+    auto plistFrameId = computeHash(plistFrame);
+    if (spriteSheet->frames.find(plistFrameId) == spriteSheet->frames.end())
+    {
+        return nullptr;
+    }
+    return _spriteFrames.at(plistFrameId);
 }
 
 SpriteFrame* SpriteFrameCache::findFrame(uint64_t frameId)
