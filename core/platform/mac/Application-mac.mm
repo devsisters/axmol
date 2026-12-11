@@ -150,9 +150,33 @@ static uint64_t macNanosecondsToHostTime(double nanoseconds)
     return static_cast<uint64_t>(nanoseconds * timebase.denom / timebase.numer);
 }
 
+// deadline(호스트 시각)까지 대기. 게임 창이 아닌 창(디버그 편집기 등)이 key 이면 기다리는 동안 이벤트를 바로 처리해
+// 그 창의 입력·WKWebView 갱신이 다음 프레임 pollEvents 까지 밀리지 않게 한다. vblank 정렬용으로 마지막 1ms 는 mach_wait_until
+static void waitMacUntilHostTime(uint64_t deadline, NSWindow* gameWindow)
+{
+    NSWindow* keyWindow = NSApp.keyWindow;
+    if (keyWindow != nil && keyWindow != gameWindow)
+    {
+        const uint64_t pumpEnd = deadline - std::min(deadline, macNanosecondsToHostTime(1e6));
+        const uint64_t hostTimePerSecond = macNanosecondsToHostTime(1e9);
+        for (uint64_t nowTime = mach_absolute_time(); nowTime < pumpEnd; nowTime = mach_absolute_time())
+        {
+            @autoreleasepool
+            {
+                const NSTimeInterval remaining = static_cast<double>(pumpEnd - nowTime) / static_cast<double>(hostTimePerSecond);
+                NSEvent* event = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:remaining] inMode:NSDefaultRunLoopMode dequeue:YES];
+                if (event != nil)
+                    [NSApp sendEvent:event];
+            }
+        }
+    }
+    if (deadline > mach_absolute_time())
+        mach_wait_until(deadline);
+}
+
 // 직전 프레임 시작 vblank 로부터 vblanksPerFrame 번째 vblank 까지 대기. 이미 지났으면 바로 진행.
 // 마지막 vblank 시각 + 남은 vblank 수 × 주사 주기까지 잔다. vblank 신호가 끊기면(디스플레이 절전 등) 최대 animationInterval 2배만 자서 루프가 멈추지 않게 한다
-static void waitMacDisplayLinkVblank(std::chrono::nanoseconds animationInterval)
+static void waitMacDisplayLinkVblank(std::chrono::nanoseconds animationInterval, NSWindow* gameWindow)
 {
     auto& pacer          = macDisplayLinkPacer;
     const int64_t target = pacer.frameStartVblank + pacer.vblanksPerFrame;
@@ -181,7 +205,7 @@ static void waitMacDisplayLinkVblank(std::chrono::nanoseconds animationInterval)
     const uint64_t wakeTime  = hostTime + macNanosecondsToHostTime(pacer.refreshPeriod * 1e9 * static_cast<double>(target - count));
     const uint64_t limitTime = nowTime + limitSpan;
     if (wakeTime > nowTime)
-        mach_wait_until(std::min(wakeTime, limitTime));
+        waitMacUntilHostTime(std::min(wakeTime, limitTime), gameWindow);
     // 깨어난 순간 그 vblank 의 콜백이 아직 오지 않았을 수 있어 목표 vblank 를 기준으로 삼는다
     pacer.frameStartVblank = std::max(target, pacer.vblankCount.load());
 }
@@ -217,12 +241,13 @@ int Application::run()
 
         auto interval = std::chrono::steady_clock::now() - lastTime;
         auto waitDuration = _animationInterval - interval - _1ms;
+        NSWindow* gameWindow = (NSWindow*)renderView->getCocoaWindow();
         if (isDisplayPaced)
         {
-            waitMacDisplayLinkVblank(_animationInterval);
+            waitMacDisplayLinkVblank(_animationInterval, gameWindow);
         }
         else if (waitDuration.count() > 0)
-            std::this_thread::sleep_for(waitDuration);
+            waitMacUntilHostTime(mach_absolute_time() + macNanosecondsToHostTime(static_cast<double>(waitDuration.count())), gameWindow);
         else
             std::this_thread::yield();
     }
