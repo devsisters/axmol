@@ -234,6 +234,33 @@ Scheduler::~Scheduler()
     unscheduleAll();
 }
 
+void Scheduler::setTimersInRegistrationOrder(bool enabled)
+{
+    AXASSERT(!_indexMapLocked, "Can't change the timer order while updating");
+    if (_timersInRegistrationOrder == enabled)
+        return;
+
+    _timersInRegistrationOrder = enabled;
+    _timerTargetsInRegistrationOrder.clear();
+    if (enabled)
+    {
+        // 이미 등록된 대상도 순번은 매겨져 있다
+        for (auto& [target, timerHandle] : _timersMap)
+            _timerTargetsInRegistrationOrder.push_back({target, timerHandle.registrationSeq});
+        std::sort(_timerTargetsInRegistrationOrder.begin(), _timerTargetsInRegistrationOrder.end(),
+                  [](const TimerTargetInOrder& a, const TimerTargetInOrder& b) {
+                      return a.registrationSeq < b.registrationSeq;
+                  });
+    }
+}
+
+void Scheduler::recordTimerTargetRegistration(void* target, TimerHandle& timerHandle)
+{
+    timerHandle.registrationSeq = ++_lastTimerRegistrationSeq;
+    if (_timersInRegistrationOrder)
+        _timerTargetsInRegistrationOrder.push_back({target, timerHandle.registrationSeq});
+}
+
 void Scheduler::schedule(const ccSchedulerFunc& callback,
                          void* target,
                          float interval,
@@ -258,6 +285,7 @@ void Scheduler::schedule(const ccSchedulerFunc& callback,
     if (timerIt == _timersMap.end())
     {
         timerIt = _timersMap.emplace(target, TimerHandle{}).first;
+        recordTimerTargetRegistration(target, timerIt->second);
 
         // Is this the 1st element ? Then set the pause level to all the selectors of this target
         timerIt->second.paused = paused;
@@ -782,9 +810,7 @@ void Scheduler::update(float dt)
     }
 
     // Iterate over all the custom selectors
-    for (auto it = _timersMap.begin(); it != _timersMap.end();)
-    {
-        auto elt               = &it->second;
+    auto updateTimerTarget = [this, dt](TimerHandle* elt) {
         _currentTarget         = elt;
         _currentTargetSalvaged = false;
 
@@ -809,14 +835,46 @@ void Scheduler::update(float dt)
                 elt->currentTimer = nullptr;
             }
         }
+    };
 
-        // only delete currentTarget if no actions were scheduled during the cycle (issue #481)
-        if (_currentTargetSalvaged && _currentTarget->timers.empty())
+    if (_timersInRegistrationOrder)
+    {
+        // 인덱스로 돈다: 루프 도중 등록된 대상은 뒤에 붙어 이번 틱에 방문하고, 맵이 재해시돼도 순서가 그대로다.
+        size_t kept = 0;
+        for (size_t i = 0; i < _timerTargetsInRegistrationOrder.size(); ++i)
         {
-            it = _timersMap.erase(it);
+            const auto entry = _timerTargetsInRegistrationOrder[i];  // 콜백이 벡터를 늘릴 수 있어 복사해 둔다
+            auto timerIt     = _timersMap.find(entry.target);
+            if (timerIt == _timersMap.end() || timerIt->second.registrationSeq != entry.registrationSeq)
+                continue;  // 지워진 대상. 같은 주소에 새로 등록된 대상은 뒤쪽에 따로 있다
+
+            updateTimerTarget(&timerIt->second);
+
+            // only delete currentTarget if no actions were scheduled during the cycle (issue #481)
+            if (_currentTargetSalvaged && _currentTarget->timers.empty())
+            {
+                _timersMap.erase(entry.target);  // timerIt 은 콜백 중 재해시로 무효일 수 있어 키로 지운다
+                continue;
+            }
+            _timerTargetsInRegistrationOrder[kept++] = entry;
         }
-        else
-            ++it;
+        _timerTargetsInRegistrationOrder.erase(_timerTargetsInRegistrationOrder.begin() + kept,
+                                               _timerTargetsInRegistrationOrder.end());
+    }
+    else
+    {
+        for (auto it = _timersMap.begin(); it != _timersMap.end();)
+        {
+            updateTimerTarget(&it->second);
+
+            // only delete currentTarget if no actions were scheduled during the cycle (issue #481)
+            if (_currentTargetSalvaged && _currentTarget->timers.empty())
+            {
+                it = _timersMap.erase(it);
+            }
+            else
+                ++it;
+        }
     }
 
     // delete all updates that are removed in update
@@ -888,6 +946,7 @@ void Scheduler::schedule(SEL_SCHEDULE selector,
     if (timerIt == _timersMap.end())
     {
         timerIt = _timersMap.emplace(target, TimerHandle{}).first;
+        recordTimerTargetRegistration(target, timerIt->second);
 
         // Is this the 1st element ? Then set the pause level to all the selectors of this target
         timerIt->second.paused = paused;
