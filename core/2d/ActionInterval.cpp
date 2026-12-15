@@ -83,7 +83,7 @@ void ExtraAction::step(float /*dt*/) {}
 
 bool ActionInterval::initWithDuration(float d)
 {
-    _duration = d;
+    _duration = std::abs(d) <= MATH_EPSILON ? MATH_EPSILON : d;
 
     _elapsed   = 0;
     _firstTick = true;
@@ -107,7 +107,7 @@ void ActionInterval::step(float dt)
     if (_firstTick)
     {
         _firstTick = false;
-        _elapsed   = 0;
+        _elapsed   = MATH_EPSILON;
     }
     else
     {
