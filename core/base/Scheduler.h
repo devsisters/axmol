@@ -29,6 +29,7 @@ THE SOFTWARE.
 
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <mutex>
 #include <set>
@@ -175,6 +176,7 @@ struct TimerHandle
     int timerIndex;
     Timer* currentTimer;
     bool paused;
+    uint64_t registrationSeq = 0;  // 이 대상이 _timersMap 에 들어온 순번 (등록 순서 모드)
 };
 
 #if AX_ENABLE_SCRIPT_BINDING
@@ -234,6 +236,10 @@ public:
     @warning It will affect EVERY scheduled selector / action.
     */
     void setTimeScale(float timeScale) { _timeScale = timeScale; }
+
+    /** 이름 붙인 타이머를 대상 주소 해시 순서 대신 대상이 처음 등록된 순서로 돌린다 (cocos2d-x uthash 시절 동작). */
+    void setTimersInRegistrationOrder(bool enabled);
+    bool isTimersInRegistrationOrder() const { return _timersInRegistrationOrder; }
 
     /** 'update' the scheduler.
      * You should NEVER call this method, unless you know what you are doing.
@@ -503,6 +509,7 @@ protected:
     void activeWaitList();
 
     void unscheduleAllForTarget(std::unordered_map<void*, TimerHandle>::iterator& timerIt);
+    void recordTimerTargetRegistration(void* target, TimerHandle& timerHandle);
 
     float _timeScale;
 
@@ -526,6 +533,16 @@ protected:
     bool _currentTargetSalvaged;
     // If true unschedule will not remove anything from a hash. Elements will only be marked for deletion.
     bool _indexMapLocked;
+
+    // 등록 순서 모드: _timersMap 대상의 등록 순서. 지워진 대상(순번 불일치)은 update 에서 건너뛰고 정리한다.
+    struct TimerTargetInOrder
+    {
+        void* target;
+        uint64_t registrationSeq;
+    };
+    std::vector<TimerTargetInOrder> _timerTargetsInRegistrationOrder;
+    uint64_t _lastTimerRegistrationSeq = 0;
+    bool _timersInRegistrationOrder    = false;
 
 #if AX_ENABLE_SCRIPT_BINDING
     Vector<SchedulerScriptHandlerEntry*> _scriptHandlerEntries;
