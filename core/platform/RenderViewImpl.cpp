@@ -1255,8 +1255,12 @@ void RenderViewImpl::onGLFWKeyCallback(GLFWwindow* /*window*/, int key, int /*sc
 {
     const auto isKeyDown = action != GLFW_RELEASE;
     EventKeyboard event(g_keyCodeMap[key], isKeyDown, action == GLFW_REPEAT);
-    auto dispatcher = Director::getInstance()->getEventDispatcher();
-    dispatcher->dispatchEvent(&event);
+    // cocos2d와 같이 키 반복은 키보드 리스너에 전달하지 않는다 (IME 처리는 아래에서 유지)
+    if (action != GLFW_REPEAT)
+    {
+        auto dispatcher = Director::getInstance()->getEventDispatcher();
+        dispatcher->dispatchEvent(&event);
+    }
 
     if (isKeyDown && !event.isStopped())
     {

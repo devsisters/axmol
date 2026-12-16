@@ -163,22 +163,13 @@ void EditBoxImplCommon::setFont(const char* pFontName, int fontSize)
     _fontName = pFontName;
     _fontSize = fontSize;
     this->setNativeFont(pFontName, fontSize * _label->getNodeToWorldAffineTransform().a);
-    // edit by bixniaojiao
-    if (FileUtils::getInstance()->isFileExist(pFontName))
+    if (!_fontName.empty())
     {
-        TTFConfig ttfConfig(pFontName, fontSize);
-        _label->setTTFConfig(ttfConfig);
+        _label->setSystemFontName(pFontName);
     }
-    else
+    if (fontSize > 0)
     {
-        if (!_fontName.empty())
-        {
-            _label->setSystemFontName(pFontName);
-        }
-        if (fontSize > 0)
-        {
-            _label->setSystemFontSize(fontSize);
-        }
+        _label->setSystemFontSize(fontSize);
     }
 }
 
@@ -194,22 +185,13 @@ void EditBoxImplCommon::setPlaceholderFont(const char* pFontName, int fontSize)
     _placeholderFontName = pFontName;
     _placeholderFontSize = fontSize;
     this->setNativePlaceholderFont(pFontName, fontSize * _labelPlaceHolder->getNodeToWorldAffineTransform().a);
-    // edit by bixniaojiao
-    if (FileUtils::getInstance()->isFileExist(pFontName))
+    if (!_placeholderFontName.empty())
     {
-        TTFConfig ttfConfig(pFontName, fontSize);
-        _labelPlaceHolder->setTTFConfig(ttfConfig);
+        _labelPlaceHolder->setSystemFontName(pFontName);
     }
-    else
+    if (fontSize > 0)
     {
-        if (!_fontName.empty())
-        {
-            _labelPlaceHolder->setSystemFontName(pFontName);
-        }
-        if (fontSize > 0)
-        {
-            _labelPlaceHolder->setSystemFontSize(fontSize);
-        }
+        _labelPlaceHolder->setSystemFontSize(fontSize);
     }
 }
 

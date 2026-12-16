@@ -1007,11 +1007,16 @@ void ParticleSystem::addParticles(int count, int animationIndex, int animationCe
     {
         _particleData.rotation[i] = _startSpin + _startSpinVar * _rng.rangef();
     }
-    for (int i = start; i < _particleCount; ++i)
+    if (_endSpin != static_cast<float>(START_SPIN_EQUAL_TO_END_SPIN))
     {
-        float endA                     = _endSpin + _endSpinVar * _rng.rangef();
-        _particleData.deltaRotation[i] = (endA - _particleData.rotation[i]) / _particleData.timeToLive[i];
+        for (int i = start; i < _particleCount; ++i)
+        {
+            float endA                     = _endSpin + _endSpinVar * _rng.rangef();
+            _particleData.deltaRotation[i] = (endA - _particleData.rotation[i]) / _particleData.timeToLive[i];
+        }
     }
+    else
+        std::fill_n(_particleData.deltaRotation + start, _particleCount - start, 0.0F);
 
     // static rotation
     for (int i = start; i < _particleCount; ++i)

@@ -404,6 +404,7 @@
     if (self.keyboardReturnType == ax::ui::EditBox::KeyboardReturnType::DONE && [text isEqualToString:@"\n"])
     {
         [self closeKeyboard];
+        return NO;
     }
 
     int maxLength = getEditBoxImplIOS()->getMaxLength();

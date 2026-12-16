@@ -30,6 +30,7 @@ THE SOFTWARE.
 #include "2d/ActionInterval.h"
 
 #include <stdarg.h>
+#include <algorithm>
 
 #include "2d/Sprite.h"
 #include "2d/Node.h"
@@ -2201,7 +2202,8 @@ void FadeTo::update(float time)
 {
     if (_target)
     {
-        uint8_t opacity = MIN(std::numeric_limits<uint8_t>::max(), (_fromOpacity + (_toOpacity - _fromOpacity) * time));
+        // Back/Elastic 이징은 time이 0~1을 벗어나므로 양쪽 모두 자른다. 음수를 uint8_t로 바꾸면 x86에서 불투명해진다
+        uint8_t opacity = static_cast<uint8_t>(std::clamp(_fromOpacity + (_toOpacity - _fromOpacity) * time, 0.0f, 255.0f));
         _target->setOpacity(opacity);
     }
 }

@@ -330,7 +330,7 @@
                     decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler
 {
     NSString* url = [[[navigationAction request] URL] absoluteString];
-    if ([[webView.URL scheme] isEqualToString:self.jsScheme])
+    if ([[[[navigationAction request] URL] scheme] isEqualToString:self.jsScheme])
     {
         self.onJsCallback([url UTF8String]);
         decisionHandler(WKNavigationActionPolicyCancel);
