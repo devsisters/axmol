@@ -36,6 +36,7 @@ THE SOFTWARE.
 #include <stack>
 
 #include "base/Director.h"
+#include "base/TarBundleUtils.h"
 #include "platform/FileUtils.h"
 
 namespace ax
@@ -231,6 +232,20 @@ std::string FileUtilsApple::getFullPathForFilenameWithinDirectory(std::string_vi
 
     if (filename.empty())
         return ret;
+
+    // crp 안의 파일은 실제 파일이 아니므로 crp 목록으로 확인한다
+    if (directory.find(".crp/") != std::string_view::npos)
+    {
+        ret = directory;
+        if (ret.back() != '/')
+            ret += '/';
+        ret += filename;
+        if (!isAbsolutePath(ret))
+            ret = _defaultResRootPath + ret;
+        if (!_crp || !_crp->isFileExist(ret))
+            ret.clear();
+        return ret;
+    }
 
     if (!directory.empty() && directory[0] == '/') {
         size_t pathSize = directory.size() + filename.size();

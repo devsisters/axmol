@@ -570,8 +570,8 @@ bool FileUtils::writeBinaryToFile(const void* data, size_t dataSize, std::string
 
 bool FileUtils::init()
 {
-    _crp->load();
     _searchPathArray.emplace_back(_defaultResRootPath);
+    _crp->load();
     return true;
 }
 
@@ -1092,6 +1092,10 @@ bool FileUtils::isFileExist(std::string_view filename) const
     {
         const auto packs = std::atomic_load(&_gbpacks);
         return packs && packs->contains(fullPathForFilename(filename));
+    }
+    if (isAbsolutePath(filename) && filename.find(".crp/") != filename.npos)
+    {
+        return _crp && _crp->isFileExist(std::string{filename});
     }
     if (isAbsolutePath(filename))
     {
