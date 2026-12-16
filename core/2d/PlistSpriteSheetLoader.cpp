@@ -121,6 +121,20 @@ void PlistSpriteSheetLoader::load(const Data& content, Texture2D* texture, Sprit
     addSpriteFramesWithDictionary(dict, texture, "by#addSpriteFramesWithFileContent()", cache);
 }
 
+void PlistSpriteSheetLoader::load(const Data& content, Texture2D* texture, std::string_view sheetName, SpriteFrameCache& cache)
+{
+    if (content.isNull())
+    {
+        return;
+    }
+
+    auto* text        = (char*)content.getBytes();
+    const auto length = content.getSize();
+
+    auto dict = FileUtils::getInstance()->getValueMapFromData(text, static_cast<int>(length));
+    addSpriteFramesWithDictionary(dict, texture, sheetName, cache);
+}
+
 void PlistSpriteSheetLoader::reload(std::string_view filePath, SpriteFrameCache& cache)
 {
     const auto fullPath = FileUtils::getInstance()->fullPathForFilename(filePath);

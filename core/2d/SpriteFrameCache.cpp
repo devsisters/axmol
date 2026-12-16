@@ -130,6 +130,15 @@ void SpriteFrameCache::addSpriteFramesWithFileContent(const Data& content,
     }
 }
 
+void SpriteFrameCache::addSpriteFramesWithFileContent(const Data& content, Texture2D* texture, std::string_view sheetName)
+{
+    auto* loader = dynamic_cast<PlistSpriteSheetLoader*>(getSpriteSheetLoader(SpriteSheetFormat::PLIST));
+    if (loader)
+    {
+        loader->load(content, texture, sheetName, *this);
+    }
+}
+
 bool SpriteFrameCache::isSpriteFramesWithFileLoaded(std::string_view plist) const
 {
     auto sheetId = computeHash(plist);

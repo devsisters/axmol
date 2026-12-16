@@ -158,6 +158,8 @@ public:
     void addSpriteFramesWithFileContent(const Data& content,
                                         Texture2D* texture,
                                         uint32_t spriteSheetFormat = SpriteSheetFormat::PLIST);
+    // plist 파일 내용을 sheetName 시트로 등록한다. 시트 단위 정리(removeUnusedSpriteSheets)가 plist별로 동작하게 한다. Added by Devsisters.
+    void addSpriteFramesWithFileContent(const Data& content, Texture2D* texture, std::string_view sheetName);
 
     /** Adds an sprite frame with a given name.
      If the name already exists, then the contents of the old name will be replaced with the new one.

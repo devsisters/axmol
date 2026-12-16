@@ -43,6 +43,8 @@ public:
     void load(std::string_view filePath, Texture2D* texture, SpriteFrameCache& cache) override;
     void load(std::string_view filePath, std::string_view textureFileName, SpriteFrameCache& cache) override;
     void load(const Data& content, Texture2D* texture, SpriteFrameCache& cache) override;
+    // 파일 내용으로 읽되 시트는 sheetName으로 등록한다. Added by Devsisters.
+    void load(const Data& content, Texture2D* texture, std::string_view sheetName, SpriteFrameCache& cache);
     void reload(std::string_view filePath, SpriteFrameCache& cache) override;
 
 protected:
