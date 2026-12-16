@@ -934,7 +934,8 @@ int base64Encode(const unsigned char* in, unsigned int inLength, char** out)
 
 AX_DLL int base64Decode(const unsigned char* in, unsigned int inLength, unsigned char** out)
 {
-    size_t n           = ax::base64::decoded_size(inLength);
+    // decoded_size 는 패딩된 입력(len%4==0)을 전제로 해서, '=' 가 잘린 입력이면 decode 가 버퍼 밖에 쓴다
+    size_t n           = (static_cast<size_t>(inLength) + 3) / 4 * 3;
     unsigned char* tmp = nullptr;
     if (n > 0 && (tmp = (unsigned char*)malloc(n)))
     {
