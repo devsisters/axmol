@@ -82,6 +82,15 @@
         return;
     }
 
+    if (textInput == nil)
+    {
+        [_textInput axui_setDelegate:nil];
+        [_textInput removeFromSuperview];
+        [_textInput release];
+        _textInput = nil;
+        return;
+    }
+
     // Migrate properties
     textInput.axui_textColor   = _textInput.axui_textColor ?: [NSColor whiteColor];
     textInput.axui_text        = _textInput.axui_text ?: @"";
@@ -90,6 +99,7 @@
     textInput.axui_maxLength   = getEditBoxImplMac()->getMaxLength();
     textInput.axui_alignment   = _textInput.axui_alignment;
 
+    [_textInput axui_setDelegate:nil];
     [_textInput removeFromSuperview];
     [_textInput release];
 

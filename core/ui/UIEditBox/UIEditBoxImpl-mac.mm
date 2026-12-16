@@ -54,6 +54,8 @@ EditBoxImplMac::EditBoxImplMac(EditBox* pEditText) : EditBoxImplCommon(pEditText
 
 EditBoxImplMac::~EditBoxImplMac()
 {
+    _sysEdit.textInput = nil;
+    _sysEdit.editBox = nullptr;
     [_sysEdit release];
 }
 
