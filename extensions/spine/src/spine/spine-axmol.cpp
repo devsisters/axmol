@@ -75,7 +75,7 @@ void AxmolTextureLoader::load(AtlasPage &page, const spine::String &path) {
 	AXASSERT(texture != nullptr, "Invalid image");
 	if (texture) {
 		texture->retain();
-		Texture2D::TexParams textureParams(filter(page.minFilter), filter(page.magFilter), wrap(page.uWrap), wrap(page.vWrap));
+		Texture2D::TexParams textureParams(filter(page.magFilter), filter(page.minFilter), wrap(page.uWrap), wrap(page.vWrap));
 		texture->setTexParameters(textureParams);
 
 		page.texture = texture;

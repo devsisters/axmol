@@ -140,7 +140,7 @@ namespace spine {
 		AttachmentLoader *_attachmentLoader;
 		axmol::CustomCommand _debugCommand;
 		axmol::BlendFunc _blendFunc;
-		bool _premultipliedAlpha;
+		bool _premultipliedAlpha = false;
 		Skeleton *_skeleton;
 		float _timeScale;
 		bool _debugSlots;

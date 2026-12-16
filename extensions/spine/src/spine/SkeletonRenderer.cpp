@@ -277,6 +277,12 @@ namespace spine {
 			if (slot->getAttachment()->getRTTI().isExactly(RegionAttachment::rtti)) {
 				RegionAttachment *attachment = static_cast<RegionAttachment *>(slot->getAttachment());
 				texture = (Texture2D*)((AtlasRegion*)attachment->getRegion())->page->texture;
+				// 저메모리에서 아틀라스 텍스처 로드가 실패하면 null로 남아 draw에서 크래시가 나므로 이 슬롯만 건너뛴다
+				if (texture == nullptr) {
+					worldCoordPtr += 8;
+					_clipper->clipEnd(*slot);
+					continue;
+				}
 
 				float *dstTriangleVertices = nullptr;
 				int dstStride = 0;// in floats
@@ -315,6 +321,11 @@ namespace spine {
 			} else if (slot->getAttachment()->getRTTI().isExactly(MeshAttachment::rtti)) {
 				MeshAttachment *attachment = (MeshAttachment *) slot->getAttachment();
 				texture = (Texture2D*)((AtlasRegion*)attachment->getRegion())->page->texture;
+				if (texture == nullptr) {
+					worldCoordPtr += attachment->getWorldVerticesLength();
+					_clipper->clipEnd(*slot);
+					continue;
+				}
 
 				float *dstTriangleVertices = nullptr;
 				int dstStride = 0;// in floats
@@ -364,6 +375,11 @@ namespace spine {
 
 			if (slot->hasDarkColor()) {
 				darkColor = slot->getDarkColor();
+				// 노드 색(틴트)을 어두운 색에도 곱한다. 밝은 색에만 곱하면 어두운 색으로 칠한 파츠(마이쿠키 피부 등)가
+				// 틴트를 받지 않아 회색 딤 처리 때 반투명처럼 보인다 (CRO-24706)
+				darkColor.r *= nodeColor.r;
+				darkColor.g *= nodeColor.g;
+				darkColor.b *= nodeColor.b;
 			} else {
 				darkColor.r = 0;
 				darkColor.g = 0;
