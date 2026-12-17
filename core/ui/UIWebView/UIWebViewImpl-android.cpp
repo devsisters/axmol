@@ -46,6 +46,12 @@ static constexpr std::string_view s_sdRootBaseUrl  = "file://"sv;
 
 static std::string getFixedBaseUrl(std::string_view baseUrl)
 {
+    // 웹 주소는 iOS 와 같이 그대로 사용한다. (file:///android_asset/ 이 붙으면 문서 출처가 file 이 된다)
+    if (cxx20::starts_with(baseUrl, "http://"sv) || cxx20::starts_with(baseUrl, "https://"sv))
+    {
+        return std::string{baseUrl};
+    }
+
     std::string fixedBaseUrl;
     if (baseUrl.empty())
     {
