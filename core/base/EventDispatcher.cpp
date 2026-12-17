@@ -1068,6 +1068,8 @@ void EventDispatcher::dispatchTouchEvent(EventTouch* event)
                         isClaimed = listener->onTouchBegan(touches, event);
                         if (isClaimed && listener->_isRegistered)
                         {
+                            // cocos2d와 같이 retain: 끝남을 못 받은 터치의 주소가 새 터치에 재사용되지 않게 한다
+                            touches->retain();
                             listener->_claimedTouches.emplace_back(touches);
                         }
                     }
@@ -1093,6 +1095,7 @@ void EventDispatcher::dispatchTouchEvent(EventTouch* event)
                         }
                         if (listener->_isRegistered)
                         {
+                            touches->release();
                             listener->_claimedTouches.erase(removedIter);
                         }
                         break;
@@ -1103,6 +1106,7 @@ void EventDispatcher::dispatchTouchEvent(EventTouch* event)
                         }
                         if (listener->_isRegistered)
                         {
+                            touches->release();
                             listener->_claimedTouches.erase(removedIter);
                         }
                         break;

@@ -47,6 +47,10 @@ EventListenerTouchOneByOne::EventListenerTouchOneByOne()
 EventListenerTouchOneByOne::~EventListenerTouchOneByOne()
 {
     AXLOGV("In the destructor of EventListenerTouchOneByOne, {}", fmt::ptr(this));
+    for (auto&& touch : _claimedTouches)
+    {
+        touch->release();
+    }
 }
 
 bool EventListenerTouchOneByOne::init()
@@ -109,6 +113,10 @@ EventListenerTouchOneByOne* EventListenerTouchOneByOne::clone()
         ret->onTouchCancelled = onTouchCancelled;
 
         ret->_claimedTouches = _claimedTouches;
+        for (auto&& touch : ret->_claimedTouches)
+        {
+            touch->retain();
+        }
         ret->_needSwallow    = _needSwallow;
     }
     else
