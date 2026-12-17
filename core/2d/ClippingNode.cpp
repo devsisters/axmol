@@ -139,8 +139,6 @@ void ClippingNode::visit(Renderer* renderer, const Mat4& parentTransform, uint32
     if (!_visible || !hasContent())
         return;
 
-    AXASSERT(_stencil, "No stencil set");
-
     uint32_t flags = processParentFlags(parentTransform, parentFlags);
 
     // IMPORTANT:
@@ -163,18 +161,21 @@ void ClippingNode::visit(Renderer* renderer, const Mat4& parentTransform, uint32
     // renderer->addCommand(&_beforeVisitCmd);
     _stencilStateManager->onBeforeVisit(_globalZOrder);
 
-    auto alphaThreshold = this->getAlphaThreshold();
-    if (alphaThreshold < 1)
+    if (_stencil)
     {
-        auto* program = backend::Program::getBuiltinProgram(backend::ProgramType::POSITION_TEXTURE_COLOR_ALPHA_TEST);
-        auto programState  = new backend::ProgramState(program);
-        auto alphaLocation = programState->getUniformLocation("u_alpha_value");
-        programState->setUniform(alphaLocation, &alphaThreshold, sizeof(alphaThreshold));
-        setProgramStateRecursively(_stencil, programState);
+        auto alphaThreshold = this->getAlphaThreshold();
+        if (alphaThreshold < 1)
+        {
+            auto* program = backend::Program::getBuiltinProgram(backend::ProgramType::POSITION_TEXTURE_COLOR_ALPHA_TEST);
+            auto programState  = new backend::ProgramState(program);
+            auto alphaLocation = programState->getUniformLocation("u_alpha_value");
+            programState->setUniform(alphaLocation, &alphaThreshold, sizeof(alphaThreshold));
+            setProgramStateRecursively(_stencil, programState);
 
-        AX_SAFE_RELEASE_NULL(programState);
+            AX_SAFE_RELEASE_NULL(programState);
+        }
+        _stencil->visit(renderer, _modelViewTransform, flags);
     }
-    _stencil->visit(renderer, _modelViewTransform, flags);
 
 
     auto afterDrawStencilCmd = renderer->nextCallbackCommand();
