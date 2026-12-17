@@ -103,6 +103,8 @@ bool ax::Image::saveToFile(std::string_view filename, bool isToRGB)
     CGColorSpaceRelease(colorSpaceRef);
     CGDataProviderRelease(provider);
 
+    bool isSaved = false;
+
     // NOTE: Prevent memory leak. Requires ARC enabled.
     @autoreleasepool
     {
@@ -117,7 +119,10 @@ bool ax::Image::saveToFile(std::string_view filename, bool isToRGB)
         }
 
         auto outStream = FileUtils::getInstance()->openFileStream(filename, IFileStream::Mode::WRITE);
-        outStream->write(data.bytes, data.length);
+        if (data != nil && outStream)
+        {
+            isSaved = outStream->write(data.bytes, static_cast<unsigned int>(data.length)) == static_cast<int>(data.length);
+        }
     }
 
     [image release];
@@ -127,7 +132,7 @@ bool ax::Image::saveToFile(std::string_view filename, bool isToRGB)
         delete[] pixels;
     }
 
-    return true;
+    return isSaved;
 }
 
 }
