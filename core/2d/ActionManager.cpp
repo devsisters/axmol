@@ -29,6 +29,9 @@ THE SOFTWARE.
 ****************************************************************************/
 
 #include "2d/ActionManager.h"
+
+#include <algorithm>
+
 #include "2d/Node.h"
 #include "2d/Action.h"
 #include "base/Scheduler.h"
@@ -49,7 +52,32 @@ ActionManager::~ActionManager()
     removeAllActions();
 }
 
+void ActionManager::setTargetsInRegistrationOrder(bool enabled)
+{
+    AXASSERT(_currentTarget == nullptr, "Can't change the target order while updating");
+    if (_targetsInRegistrationOrder == enabled)
+        return;
+
+    _targetsInRegistrationOrder = enabled;
+    _targetOrder.clear();
+    if (enabled)
+    {
+        // 이미 등록된 대상도 순번은 매겨져 있다
+        for (auto& [target, element] : _targets)
+            _targetOrder.push_back({target, element.registrationSeq});
+        std::sort(_targetOrder.begin(), _targetOrder.end(),
+                  [](const TargetInOrder& a, const TargetInOrder& b) { return a.registrationSeq < b.registrationSeq; });
+    }
+}
+
 // private
+void ActionManager::recordTargetRegistration(Node* target, ActionHandle& element)
+{
+    element.registrationSeq = ++_lastRegistrationSeq;
+    if (_targetsInRegistrationOrder)
+        _targetOrder.push_back({target, element.registrationSeq});
+}
+
 void ActionManager::reserveActionCapacity(ActionHandle& element)
 {
     // 4 actions per Node by default
@@ -149,6 +177,7 @@ void ActionManager::addAction(Action* action, Node* target, bool paused)
     {
         actionIt                = _targets.emplace(target, ActionHandle{}).first;
         actionIt->second.paused = paused;
+        recordTargetRegistration(target, actionIt->second);
         target->retain();
     }
 
@@ -392,9 +421,7 @@ ssize_t ActionManager::getNumberOfRunningActions() const
 // main loop
 void ActionManager::update(float dt)
 {
-    for (auto actionIt = _targets.begin(); actionIt != _targets.end();)
-    {
-        auto elt               = &actionIt->second;
+    auto updateTarget = [this, dt](ActionHandle* elt) {
         _currentTarget         = elt;
         _currentTargetSalvaged = false;
 
@@ -435,19 +462,48 @@ void ActionManager::update(float dt)
                 _currentTarget->currentAction = nullptr;
             }
         }
+    };
 
-        // elt, at this moment, is still valid
-        // so it is safe to ask this here (issue #490)
-        // elt = (tHashElement*)(elt->hh.next);
+    // only delete currentTarget if no actions were scheduled during the cycle (issue #481)
+    // if some node reference 'target', it's reference count >= 2 (issues #14050)
+    auto shouldEraseTarget = [this](Node* target) {
+        return (_currentTargetSalvaged && _currentTarget->actions.empty()) || target->getReferenceCount() == 1;
+    };
 
-        // only delete currentTarget if no actions were scheduled during the cycle (issue #481)
-        // if some node reference 'target', it's reference count >= 2 (issues #14050)
-        if ((_currentTargetSalvaged && _currentTarget->actions.empty()) || actionIt->first->getReferenceCount() == 1)
+    if (_targetsInRegistrationOrder)
+    {
+        // 인덱스로 돈다: 루프 도중 등록된 대상은 뒤에 붙어 이번 틱에 방문하고, 맵이 재해시돼도 순서가 그대로다.
+        size_t kept = 0;
+        for (size_t i = 0; i < _targetOrder.size(); ++i)
         {
-            eraseTargetActionHandle(actionIt);
+            const auto entry = _targetOrder[i];  // 콜백이 벡터를 늘릴 수 있어 복사해 둔다
+            auto actionIt    = _targets.find(entry.target);
+            if (actionIt == _targets.end() || actionIt->second.registrationSeq != entry.registrationSeq)
+                continue;  // 지워진 대상. 같은 주소에 새로 등록된 대상은 뒤쪽에 따로 있다
+
+            updateTarget(&actionIt->second);
+
+            if (shouldEraseTarget(entry.target))
+            {
+                actionIt = _targets.find(entry.target);  // 콜백 중 재해시로 무효일 수 있어 다시 찾는다
+                eraseTargetActionHandle(actionIt);
+                continue;
+            }
+            _targetOrder[kept++] = entry;
         }
-        else
-            ++actionIt;
+        _targetOrder.erase(_targetOrder.begin() + kept, _targetOrder.end());
+    }
+    else
+    {
+        for (auto actionIt = _targets.begin(); actionIt != _targets.end();)
+        {
+            updateTarget(&actionIt->second);
+
+            if (shouldEraseTarget(actionIt->first))
+                eraseTargetActionHandle(actionIt);
+            else
+                ++actionIt;
+        }
     }
 
     // issue #635

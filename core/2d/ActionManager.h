@@ -30,6 +30,10 @@ THE SOFTWARE.
 
 #pragma once
 
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
+
 #include "2d/Action.h"
 #include "base/Vector.h"
 #include "base/Object.h"
@@ -44,6 +48,7 @@ struct ActionHandle
     Action* currentAction;
     bool currentActionSalvaged;
     bool paused;
+    uint64_t registrationSeq = 0;  // 이 대상이 _targets 에 들어온 순번 (등록 순서 모드)
 };
 
 /**
@@ -73,6 +78,10 @@ public:
      * @lua NA
      */
     virtual ~ActionManager();
+
+    /** 액션을 대상 주소 해시 순서 대신 대상이 등록된 순서로 돌린다 (cocos2d-x uthash 시절 동작). */
+    void setTargetsInRegistrationOrder(bool enabled);
+    bool isTargetsInRegistrationOrder() const { return _targetsInRegistrationOrder; }
 
     // actions
 
@@ -204,10 +213,22 @@ protected:
 
     void eraseTargetActionHandle(std::unordered_map<Node*, ActionHandle>::iterator& actionIt);
 
+    void recordTargetRegistration(Node* target, ActionHandle& element);
+
 protected:
     std::unordered_map<Node*, ActionHandle> _targets;
     ActionHandle* _currentTarget;
     bool _currentTargetSalvaged;
+
+    // 등록 순서 모드: _targets 대상의 등록 순서. 지워진 대상(순번 불일치)은 update 에서 건너뛰고 정리한다.
+    struct TargetInOrder
+    {
+        Node* target;
+        uint64_t registrationSeq;
+    };
+    std::vector<TargetInOrder> _targetOrder;
+    uint64_t _lastRegistrationSeq    = 0;
+    bool _targetsInRegistrationOrder = false;
 };
 
 // end of actions group
