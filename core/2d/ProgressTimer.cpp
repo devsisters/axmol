@@ -256,11 +256,15 @@ void ProgressTimer::updateColor()
 
     if (!_vertexData.empty())
     {
-        auto sc = _sprite->getQuad().tl.colors;
-        sc.r = sc.r * _sprite->getOpacity() / 255.0f;
-        sc.g = sc.g * _sprite->getOpacity() / 255.0f;
-        sc.b = sc.b * _sprite->getOpacity() / 255.0f;
-        sc.a = sc.a * _sprite->getOpacity() / 255.0f;
+        // 스프라이트 정점 색에는 이미 투명도가 들어 있어 다시 곱하면 제곱으로 흐려진다.
+        // 스프라이트의 색과 이 노드의 표시 투명도로 한 번만 계산한다.
+        Color4B sc(_sprite->getDisplayedColor(), _displayedOpacity);
+        if (_sprite->isOpacityModifyRGB())
+        {
+            sc.r = sc.r * _displayedOpacity / 255.0f;
+            sc.g = sc.g * _displayedOpacity / 255.0f;
+            sc.b = sc.b * _displayedOpacity / 255.0f;
+        }
         for (auto& d : _vertexData)
         {
             d.colors = sc;
