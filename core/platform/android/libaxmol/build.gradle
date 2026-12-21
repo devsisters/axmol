@@ -14,6 +14,8 @@ android {
         targetSdkVersion targetSdk
         versionCode 1
         versionName "1.0"
+        // 라이브러리는 직접 축소하지 않고 앱 R8 에 keep 규칙을 넘김 (developer.android.com 라이브러리 최적화 권고)
+        consumerProguardFiles 'proguard-rules.pro'
     }
 
     sourceSets.main {
@@ -22,12 +24,6 @@ android {
         manifest.srcFile "AndroidManifest.xml"
     }
 
-    buildTypes {
-        release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-        }
-    }
     buildFeatures {
         aidl = true
     }
